@@ -1,0 +1,8 @@
+{
+  "name": "MindMingle",
+  "description": "A skill-exchange platform where users swap knowledge instead of money. Features mutual matching, course uploads, gamified learning sessions, and rating systems.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

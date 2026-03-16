@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, username, profilePicture, skillsCanTeach, skillsWantToLearn, bio, xp, streak, lastActive, badges
+    //
+    // Collection: courses
+    // Fields: teacherUid, title, description, difficulty, previewVideoUrl, units, category, rating, ratingCount, timestamp
+    //
+    // Collection: matches
+    // Fields: user1Uid, user2Uid, timestamp
+    //
+    // Collection: requests
+    // Fields: fromUid, toUid, status, timestamp
+    //
+    // Collection: sessions
+    // Fields: learnerUid, teacherUid, courseId, status, timestamp
+    //
+    // Collection: quizzes
+    // Fields: sessionId, learnerUid, score, xpEarned, timestamp
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // User Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && 
+                      request.resource.data.uid == userId &&
+                      request.resource.data.username is string &&
+                      request.resource.data.username.size() < 50;
+      allow update: if isOwner(userId) && 
+                      request.resource.data.uid == resource.data.uid;
+    }
+
+    // Course Rules
+    match /courses/{courseId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                      request.resource.data.teacherUid == request.auth.uid;
+      allow update: if isAuthenticated() && 
+                      resource.data.teacherUid == request.auth.uid;
+      allow delete: if isAuthenticated() && 
+                      resource.data.teacherUid == request.auth.uid;
+    }
+
+    // Match Rules
+    match /matches/{matchId} {
+      allow read: if isAuthenticated() && 
+                    (request.auth.uid == resource.data.user1Uid || request.auth.uid == resource.data.user2Uid);
+      allow create: if isAuthenticated() && 
+                      (request.auth.uid == request.resource.data.user1Uid || request.auth.uid == request.resource.data.user2Uid);
+    }
+
+    // Request Rules
+    match /requests/{requestId} {
+      allow read: if isAuthenticated() && 
+                    (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
+      allow create: if isAuthenticated() && 
+                      request.resource.data.fromUid == request.auth.uid;
+      allow update: if isAuthenticated() && 
+                      (request.auth.uid == resource.data.fromUid || request.auth.uid == resource.data.toUid);
+    }
+
+    // Session Rules
+    match /sessions/{sessionId} {
+      allow read: if isAuthenticated() && 
+                    (request.auth.uid == resource.data.learnerUid || request.auth.uid == resource.data.teacherUid);
+      allow create: if isAuthenticated() && 
+                      (request.resource.data.learnerUid == request.auth.uid || request.resource.data.teacherUid == request.auth.uid);
+      allow update: if isAuthenticated() && 
+                      (request.auth.uid == resource.data.learnerUid || request.auth.uid == resource.data.teacherUid);
+    }
+
+    // Quiz Rules
+    match /quizzes/{quizId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.learnerUid;
+      allow create: if isAuthenticated() && request.resource.data.learnerUid == request.auth.uid;
+    }
+
+    // Rating Rules
+    match /ratings/{ratingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                      request.resource.data.fromUid == request.auth.uid &&
+                      request.resource.data.toUid != request.auth.uid &&
+                      request.resource.data.teachingQuality is int && 
+                      request.resource.data.teachingQuality >= 1 && 
+                      request.resource.data.teachingQuality <= 5 &&
+                      request.resource.data.communication is int && 
+                      request.resource.data.communication >= 1 && 
+                      request.resource.data.communication <= 5 &&
+                      request.resource.data.courseClarity is int && 
+                      request.resource.data.courseClarity >= 1 && 
+                      request.resource.data.courseClarity <= 5 &&
+                      request.resource.data.knowledgeLevel is int && 
+                      request.resource.data.knowledgeLevel >= 1 && 
+                      request.resource.data.knowledgeLevel <= 5;
+    }
+
+    // Message Rules
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && 
+                    (request.auth.uid == resource.data.senderUid || request.auth.uid == resource.data.receiverUid);
+      allow create: if isAuthenticated() && 
+                      request.resource.data.senderUid == request.auth.uid;
+      allow update: if isAuthenticated() && 
+                      request.auth.uid == resource.data.receiverUid &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    // Enrollment Rules
+    match /enrollments/{enrollmentId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.uid;
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+  }
+}

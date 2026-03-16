@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and progress data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "username": { "type": "string" },
+        "profilePicture": { "type": "string" },
+        "skillsCanTeach": { "type": "array", "items": { "type": "string" } },
+        "skillsWantToLearn": { "type": "array", "items": { "type": "string" } },
+        "bio": { "type": "string" },
+        "xp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "lastActive": { "type": "string", "format": "date-time" },
+        "badges": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "username"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "A course offered by a teacher",
+      "type": "object",
+      "properties": {
+        "teacherUid": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "previewVideoUrl": { "type": "string" },
+        "units": { "type": "array", "items": { "type": "string" } },
+        "category": { "type": "string" },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherUid", "title"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "A mutual skill match between two users",
+      "type": "object",
+      "properties": {
+        "user1Uid": { "type": "string" },
+        "user2Uid": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user1Uid", "user2Uid"]
+    },
+    "Request": {
+      "title": "Request",
+      "description": "A learning request from one user to another",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "status"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "An active or completed learning session",
+      "type": "object",
+      "properties": {
+        "learnerUid": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "courseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["in-progress", "completed"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["learnerUid", "teacherUid", "courseId", "status"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Assessment results for a session",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "learnerUid": { "type": "string" },
+        "score": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "learnerUid", "score"]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "Teacher rating and feedback",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "teachingQuality": { "type": "integer" },
+        "communication": { "type": "integer" },
+        "courseClarity": { "type": "integer" },
+        "knowledgeLevel": { "type": "integer" },
+        "comment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "teachingQuality", "communication", "courseClarity", "knowledgeLevel"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A 1-on-1 chat message",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "receiverUid": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" }
+      },
+      "required": ["senderUid", "receiverUid", "text"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "A user's enrollment in a course",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "courseId": { "type": "string" },
+        "timestamp": { "type": "integer" },
+        "completedUnits": { "type": "array", "items": { "type": "integer" } }
+      },
+      "required": ["uid", "courseId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile collection"
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Courses collection"
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Mutual matches collection"
+    },
+    "/requests/{requestId}": {
+      "schema": "Request",
+      "description": "Learning requests collection"
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Learning sessions collection"
+    },
+    "/quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Quiz results collection"
+    },
+    "/ratings/{ratingId}": {
+      "schema": "Rating",
+      "description": "Teacher ratings collection"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages collection"
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": "Enrollment",
+      "description": "Course enrollments collection"
+    }
+  }
+}
